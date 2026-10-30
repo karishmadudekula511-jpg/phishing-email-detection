@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhishGuard AI – Intelligent Email Threat Detection</title>
+  <!-- Tailwind CSS CDN for high-end styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    @keyframes pulse-slow { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+    .animate-pulse-slow { animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-sky-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            PhishGuard <span class="bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 text-xs px-2 py-0.5 rounded-full font-mono font-medium">AI v2.0</span>
+          </span>
+          <p class="text-xs text-slate-400 hidden sm:block">Intelligent Email Threat Detection & Multilingual Voice Alerts</p>
+        </div>
+      </div>
+
+      <!-- Connection Status Badge -->
+      <div class="flex items-center gap-3">
+        {% if is_connected %}
+          <div class="flex items-center gap-2 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1.5 rounded-full text-xs text-emerald-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span class="font-medium">Connected: {{ user_email }}</span>
+          </div>
+          <form action="/disconnect-gmail" method="POST" class="inline">
+            <button type="submit" class="text-xs text-slate-400 hover:text-rose-400 transition-colors px-2 py-1">Disconnect</button>
+          </form>
+        {% else %}
+          <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-full text-xs text-slate-400">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span>Gmail Disconnected</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    
+    <!-- Top Action Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Step 1: Connect Gmail Card -->
+      <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 relative overflow-hidden backdrop-blur-sm">
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">Step 1 • Authentication</span>
+          <span class="text-xs text-slate-400">OAuth 2.0 Read-Only</span>
+        </div>
+        <h2 class="text-lg font-bold text-white mb-2">Connect Your Gmail</h2>
+        <p class="text-sm text-slate-400 mb-6 leading-relaxed">
+          Securely link your inbox using Google OAuth 2.0 with minimal read-only permissions. Your emails are analyzed in-memory and never stored.
+        </p>
+
+        {% if not is_connected %}
+          <a href="/connect-gmail" class="w-full inline-flex items-center justify-center gap-3 px-5 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-medium transition-all shadow-lg shadow-white/5 active:scale-[0.98]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+            </svg>
+            Connect Gmail Account
+          </a>
+        {% else %}
+          <div class="bg-emerald-950/40 border border-emerald-500/20 rounded-xl p-4 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <div class="truncate">
+              <p class="text-xs text-emerald-400 font-medium">Active Gmail Connection</p>
+              <p class="text-sm font-semibold text-white truncate">{{ user_email }}</p>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Step 2: Scan Action Card -->
+      <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 relative overflow-hidden backdrop-blur-sm lg:col-span-2 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-mono font-semibold uppercase tracking-wider text-sky-400">Step 2 • Unread Inbox Inspection</span>
+            <span class="text-xs text-slate-400">Non-destructive Read</span>
+          </div>
+          <h2 class="text-lg font-bold text-white mb-2">Scan First Unread Email</h2>
+          <p class="text-sm text-slate-400 mb-6">
+            Pulls the most recent unread email from your Inbox, performs deep packet-level heuristic link verification and brand spoofing checks, and maintains its unread status.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="scanBtn" onclick="scanFirstUnread()" {% if not is_connected %}disabled{% endif %} class="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white font-semibold transition-all shadow-lg shadow-indigo-600/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+            <svg id="scanIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <span>Scan First Unread Email</span>
+          </button>
+
+          <!-- Test Sample Simulators -->
+          <div class="flex items-center gap-2 ml-auto">
+            <span class="text-xs text-slate-400 hidden sm:inline">Or test sample:</span>
+            <button onclick="testSample('phishing')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-950/60 border border-rose-500/30 text-rose-300 hover:bg-rose-900/50 transition-colors">
+              Phishing
+            </button>
+            <button onclick="testSample('suspicious')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-950/60 border border-amber-500/30 text-amber-300 hover:bg-amber-900/50 transition-colors">
+              Suspicious
+            </button>
+            <button onclick="testSample('safe')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-900/50 transition-colors">
+              Safe
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Live Scan Result Section (Hidden until scan) -->
+    <div id="resultsSection" class="hidden space-y-6">
+
+      <!-- Classification Banner & Risk Meter -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Status Card (Step 4) -->
+        <div id="statusCard" class="md:col-span-2 rounded-2xl p-6 border transition-all duration-300 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-mono uppercase tracking-wider font-semibold text-slate-400">Step 4 • Threat Classification</span>
+              <span id="badgePill" class="px-3 py-1 rounded-full text-xs font-bold tracking-wider font-mono">STATUS</span>
+            </div>
+            <h3 id="statusTitle" class="text-3xl font-extrabold tracking-tight mb-2">Analyzing...</h3>
+            <p id="statusDescription" class="text-sm text-slate-300 leading-relaxed"></p>
+          </div>
+
+          <!-- Mandatory Safety Disclaimer -->
+          <div class="mt-6 pt-4 border-t border-white/10 text-xs text-slate-400 flex items-center gap-2">
+            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span>Notice: No automated model can guarantee absolute safety. Exercise zero-trust caution on all digital communications.</span>
+          </div>
+        </div>
+
+        <!-- Risk Score Meter (Step 5) -->
+        <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between backdrop-blur-sm">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-mono font-semibold uppercase tracking-wider text-slate-400">Step 5 • Estimated Risk Score</span>
+              <span class="text-xs font-mono text-slate-400">0 – 100</span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <span id="riskScoreNumber" class="text-5xl font-black font-mono tracking-tight text-white">0</span>
+              <span class="text-lg text-slate-400 font-mono">/100</span>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-800 rounded-full h-3 mt-4 overflow-hidden p-0.5 border border-slate-700">
+              <div id="riskScoreBar" class="h-full rounded-full transition-all duration-700 ease-out" style="width: 0%"></div>
+            </div>
+
+            <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-2">
+              <span>0 (Safe)</span>
+              <span>30 (Suspicious)</span>
+              <span>60+ (Phishing)</span>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-slate-800 text-xs text-slate-400">
+            <span id="riskScoreExplanation" class="block">Estimated threat index calculated from sender spoofing, domain entropy, and deceptive links.</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Step 6: Multilingual Voice Alert Card -->
+      <div class="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-indigo-500/30 rounded-2xl p-6 backdrop-blur-sm shadow-xl">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-400">Step 6 • Multilingual Voice Alert</span>
+              <span class="bg-indigo-500/20 text-indigo-300 text-[10px] font-mono px-2 py-0.5 rounded">Real-Time Speech</span>
+            </div>
+            <h3 class="text-lg font-bold text-white">Spoken Threat Warning Alert</h3>
+          </div>
+
+          <!-- Language Selector -->
+          <div class="flex items-center gap-3 w-full md:w-auto">
+            <label for="langSelect" class="text-xs text-slate-300 font-medium shrink-0">Language:</label>
+            <select id="langSelect" onchange="updateVoiceScriptPreview()" class="bg-slate-800 border border-slate-700 text-white text-sm rounded-xl px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full md:w-48">
+              <option value="te" selected>Telugu (తెలుగు)</option>
+              <option value="en">English (English)</option>
+              <option value="hi">Hindi (हिन्दी)</option>
+              <option value="ta">Tamil (தமிழ்)</option>
+              <option value="kn">Kannada (ಕನ್ನಡ)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Voice Script Preview Box -->
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 mb-4">
+          <p class="text-xs font-mono text-indigo-400 mb-1">Spoken Script Preview:</p>
+          <p id="voiceScriptText" class="text-base text-white font-medium italic"></p>
+        </div>
+
+        <!-- Play Voice Alert Controls -->
+        <div class="flex flex-wrap items-center gap-4">
+          <button id="playVoiceBtn" onclick="playVoiceAlert()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-all flex items-center gap-2 shadow-lg shadow-indigo-600/20">
+            <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span id="playBtnText">Play Voice Alert</span>
+          </button>
+          
+          <button id="stopVoiceBtn" onclick="stopVoiceAlert()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium transition-all">
+            Stop Audio
+          </button>
+
+          <span id="voiceStatusNotice" class="text-xs text-slate-400">Ready to play</span>
+        </div>
+      </div>
+
+      <!-- Detail Grid: Email Metadata & Extracted Indicators -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Scanned Email Details Card -->
+        <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 backdrop-blur-sm space-y-4">
+          <h4 class="text-sm font-bold uppercase tracking-wider font-mono text-slate-400">Email Metadata</h4>
+          
+          <div class="space-y-3 text-sm">
+            <div>
+              <span class="text-xs text-slate-400 block font-mono">Subject:</span>
+              <p id="emailSubject" class="font-semibold text-white"></p>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <span class="text-xs text-slate-400 block font-mono">From:</span>
+                <p id="emailFrom" class="text-slate-200 truncate"></p>
+              </div>
+              <div>
+                <span class="text-xs text-slate-400 block font-mono">Sender Domain:</span>
+                <p id="emailDomain" class="font-mono text-indigo-300 truncate"></p>
+              </div>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400 block font-mono">Date Received:</span>
+              <p id="emailDate" class="text-slate-300"></p>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400 block font-mono">Message Preview:</span>
+              <div id="emailPreview" class="bg-slate-950/80 p-3 rounded-lg border border-slate-800 text-xs text-slate-300 font-mono whitespace-pre-wrap max-h-48 overflow-y-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Warning Indicators Card -->
+        <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 backdrop-blur-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold uppercase tracking-wider font-mono text-slate-400">Detected Threat Indicators</h4>
+            <span id="indicatorCount" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">0 found</span>
+          </div>
+
+          <div id="indicatorsList" class="space-y-3 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+
+      </div>
+
+      <!-- Extracted URLs Card (Non-Clickable Text by Default) -->
+      <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 backdrop-blur-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h4 class="text-sm font-bold uppercase tracking-wider font-mono text-slate-400">Extracted Hyperlinks</h4>
+            <p class="text-xs text-slate-400">Hyperlinks are rendered safely as raw non-clickable text to prevent accidental malware infection.</p>
+          </div>
+          <span id="urlCount" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">0 URLs</span>
+        </div>
+
+        <div id="urlsList" class="space-y-2"></div>
+      </div>
+
+    </div>
+
+    <!-- Empty State / Welcome Guide -->
+    <div id="emptyState" class="bg-slate-900/40 border border-dashed border-slate-800 rounded-3xl p-12 text-center max-w-2xl mx-auto">
+      <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center mx-auto mb-4 border border-indigo-500/20">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+        </svg>
+      </div>
+      <h3 class="text-xl font-bold text-white mb-2">No Email Scanned Yet</h3>
+      <p class="text-sm text-slate-400 mb-6">
+        Click <strong class="text-indigo-400">"Scan First Unread Email"</strong> above to retrieve and analyze the first unread message in your connected inbox, or pick one of the sample test buttons.
+      </p>
+    </div>
+
+  </main>
+
+  <!-- Audio Element for Python Voice Streaming -->
+  <audio id="audioPlayer" class="hidden"></audio>
+
+  <script>
+    let currentAnalysis = null;
+    let currentEmail = null;
+
+    // Multilingual scripts for instant client-side preview
+    const SCRIPTS = {
+      te: {
+        SAFE: 'ఈ ఇమెయిల్ సురక్షితంగా కనిపిస్తోంది. అయినప్పటికీ జాగ్రత్తగా ఉండండి.',
+        SUSPICIOUS: 'హెచ్చరిక! ఈ ఇమెయిల్లో అనుమానాస్పద అంశాలు ఉన్నాయి. జాగ్రత్తగా పరిశీలించండి.',
+        PHISHING: 'ప్రమాద హెచ్చరిక! ఈ ఇమెయిల్ ఫిషింగ్ అయి ఉండవచ్చు. లింకులను క్లిక్ చేయవద్దు.'
+      },
+      en: {
+        SAFE: 'This email appears safe. However, always exercise caution.',
+        SUSPICIOUS: 'Warning! This email contains suspicious indicators. Further verification is required.',
+        PHISHING: 'Danger Alert! This email may be phishing. Do not click any links.'
+      },
+      hi: {
+        SAFE: 'यह ईमेल सुरक्षित प्रतीत होता है। फिर भी सतर्क रहें।',
+        SUSPICIOUS: 'चेतावनी! इस ईमेल में संदिग्ध तत्व पाए गए हैं। ध्यान से जांच करें।',
+        PHISHING: 'खतरे की चेतावनी! यह ईमेल फ़िशिंग हो सकता है। किसी भी लिंक पर क्लिक न करें।'
+      },
+      ta: {
+        SAFE: 'இந்த மின்னஞ்சல் பாதுகாப்பாகத் தெரிகிறது. இருப்பினும் எச்சரிக்கையாக இருங்கள்.',
+        SUSPICIOUS: 'எச்சரிக்கை! இந்த மின்னஞ்சலில் சந்தேகத்திற்குரிய கூறுகள் உள்ளன. கவனமாக சரிபார்க்கவும்.',
+        PHISHING: 'அபாய எச்சரிக்கை! இந்த மின்னஞ்சல் ஃபிஷிங் ஆக இருக்கலாம். இணைப்புகளை கிளிக் செய்ய வேண்டாம்.'
+      },
+      kn: {
+        SAFE: 'ಈ ಇಮೇಲ್ ಸುರಕ್ಷಿತವಾಗಿ ಕಾಣುತ್ತದೆ. ಆದರೂ ಜಾಗರೂಕರಾಗಿರಿ.',
+        SUSPICIOUS: 'ಎಚ್ಚರಿಕೆ! ಈ ಇಮೇಲ್‌ನಲ್ಲಿ ಅನುಮಾನಾಸ್ಪದ ಅಂಶಗಳಿವೆ. ಎಚ್ಚರಿಕೆಯಿಂದ ಪರಿಶೀಲಿಸಿ.',
+        PHISHING: 'ಅಪಾಯದ ಎಚ್ಚರಿಕೆ! ಈ ಇಮೇಲ್ ಫಿಶಿಂಗ್ ಆಗಿರಬಹುದು. ಲಿಂಕ್‌ಗಳನ್ನು ಕ್ಲಿಕ್ ಮಾಡಬೇಡಿ.'
+      }
+    };
+
+    async function scanFirstUnread() {
+      const btn = document.getElementById('scanBtn');
+      btn.disabled = true;
+      btn.classList.add('opacity-75');
+
+      try {
+        const response = await fetch('/scan-first-unread', { method: 'POST' });
+        const data = await response.json();
+
+        if (data.error) {
+          alert('Scan error: ' + data.error);
+          return;
+        }
+
+        if (!data.has_unread) {
+          alert(data.message || 'No unread emails found in your Inbox.');
+          return;
+        }
+
+        displayResults(data.email, data.analysis);
+      } catch (err) {
+        alert('Network request failed: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-75');
+      }
+    }
+
+    async function testSample(category) {
+      try {
+        const response = await fetch('/test-sample/' + category, { method: 'POST' });
+        const data = await response.json();
+        if (data.analysis) {
+          displayResults(data.email, data.analysis);
+        }
+      } catch (e) {
+        alert('Failed to load sample: ' + e.message);
+      }
+    }
+
+    function displayResults(email, analysis) {
+      currentEmail = email;
+      currentAnalysis = analysis;
+
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('resultsSection').classList.remove('hidden');
+
+      // Threat Level Card
+      const statusCard = document.getElementById('statusCard');
+      const badgePill = document.getElementById('badgePill');
+      const statusTitle = document.getElementById('statusTitle');
+      const statusDesc = document.getElementById('statusDescription');
+      const level = analysis.level_code;
+
+      if (level === 'PHISHING') {
+        statusCard.className = "md:col-span-2 rounded-2xl p-6 border transition-all duration-300 flex flex-col justify-between bg-rose-950/40 border-rose-500/50 shadow-2xl shadow-rose-950/50";
+        badgePill.className = "px-3 py-1 rounded-full text-xs font-bold tracking-wider font-mono bg-rose-500/20 text-rose-300 border border-rose-500/40";
+        badgePill.textContent = "FAKE / PHISHING EMAIL";
+        statusTitle.className = "text-3xl font-extrabold tracking-tight mb-2 text-rose-400";
+        statusTitle.textContent = "Danger! High Phishing Threat Detected";
+        statusDesc.textContent = "Multiple deceptive signatures were detected, including brand impersonation, urgent threats, and spoofed destinations. Do not click any links.";
+      } else if (level === 'SUSPICIOUS') {
+        statusCard.className = "md:col-span-2 rounded-2xl p-6 border transition-all duration-300 flex flex-col justify-between bg-amber-950/40 border-amber-500/50 shadow-2xl shadow-amber-950/50";
+        badgePill.className = "px-3 py-1 rounded-full text-xs font-bold tracking-wider font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40";
+        badgePill.textContent = "SUSPICIOUS EMAIL";
+        statusTitle.className = "text-3xl font-extrabold tracking-tight mb-2 text-amber-400";
+        statusTitle.textContent = "Caution! Suspicious Indicators Detected";
+        statusDesc.textContent = "This email presents unusual indicators such as urgent verbiage or unfamiliar domains. Verify sender identity through independent channels.";
+      } else {
+        statusCard.className = "md:col-span-2 rounded-2xl p-6 border transition-all duration-300 flex flex-col justify-between bg-emerald-950/40 border-emerald-500/50 shadow-2xl shadow-emerald-950/50";
+        badgePill.className = "px-3 py-1 rounded-full text-xs font-bold tracking-wider font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+        badgePill.textContent = "SAFE EMAIL";
+        statusTitle.className = "text-3xl font-extrabold tracking-tight mb-2 text-emerald-400";
+        statusTitle.textContent = "Likely Safe Email";
+        statusDesc.textContent = "No significant malicious indicators, deceptive hyperlinks, or known phishing signatures were detected in this message.";
+      }
+
+      // Risk Score
+      const score = analysis.risk_score;
+      document.getElementById('riskScoreNumber').textContent = score;
+      const bar = document.getElementById('riskScoreBar');
+      bar.style.width = score + '%';
+      if (score >= 60) {
+        bar.className = "h-full rounded-full transition-all duration-700 bg-rose-500";
+      } else if (score >= 30) {
+        bar.className = "h-full rounded-full transition-all duration-700 bg-amber-500";
+      } else {
+        bar.className = "h-full rounded-full transition-all duration-700 bg-emerald-500";
+      }
+
+      // Email Metadata
+      document.getElementById('emailSubject').textContent = email.subject;
+      document.getElementById('emailFrom').textContent = `${email.from_name} <${email.from_email}>`;
+      document.getElementById('emailDomain').textContent = email.from_domain || 'Unknown';
+      document.getElementById('emailDate').textContent = email.date;
+      document.getElementById('emailPreview').textContent = email.plain_text;
+
+      // Indicators List
+      const indList = document.getElementById('indicatorsList');
+      indList.innerHTML = '';
+      const indicators = analysis.indicators || [];
+      document.getElementById('indicatorCount').textContent = indicators.length + ' found';
+
+      if (indicators.length === 0) {
+        indList.innerHTML = '<p class="text-xs text-slate-400 italic">No warning indicators flagged.</p>';
+      } else {
+        indicators.forEach(ind => {
+          const item = document.createElement('div');
+          item.className = "p-3 rounded-xl bg-slate-950/60 border border-slate-800 text-xs";
+          item.innerHTML = `
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-white">${ind.title}</span>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded ${ind.severity === 'high' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'} uppercase font-semibold">+${ind.impact} pts</span>
+            </div>
+            <p class="text-slate-400">${ind.description}</p>
+          `;
+          indList.appendChild(item);
+        });
+      }
+
+      // Extracted URLs (Non-clickable text)
+      const urlList = document.getElementById('urlsList');
+      urlList.innerHTML = '';
+      const urls = analysis.extracted_urls || [];
+      document.getElementById('urlCount').textContent = urls.length + ' URLs';
+
+      if (urls.length === 0) {
+        urlList.innerHTML = '<p class="text-xs text-slate-400 italic">No URLs found in email body.</p>';
+      } else {
+        urls.forEach(u => {
+          const div = document.createElement('div');
+          div.className = "p-3 rounded-xl bg-slate-950/60 border border-slate-800 font-mono text-xs";
+          const flagsHtml = u.threat_flags.map(f => `<span class="inline-block mt-1 mr-2 px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 text-[10px] border border-rose-500/20">${f}</span>`).join('');
+          
+          div.innerHTML = `
+            <div class="flex items-center justify-between text-slate-300">
+              <span class="text-indigo-400 font-semibold">[NON-CLICKABLE SAFE PREVIEW]</span>
+              <span class="text-slate-400">Host: ${u.domain}</span>
+            </div>
+            <div class="mt-1 text-slate-200 select-all break-all">${u.url}</div>
+            ${flagsHtml ? `<div class="mt-2">${flagsHtml}</div>` : ''}
+          `;
+          urlList.appendChild(div);
+        });
+      }
+
+      updateVoiceScriptPreview();
+    }
+
+    function updateVoiceScriptPreview() {
+      if (!currentAnalysis) return;
+      const lang = document.getElementById('langSelect').value;
+      const level = currentAnalysis.level_code;
+      const script = (SCRIPTS[lang] && SCRIPTS[lang][level]) || SCRIPTS['en'][level];
+      document.getElementById('voiceScriptText').textContent = `"${script}"`;
+    }
+
+    function playVoiceAlert() {
+      if (!currentAnalysis) return;
+      const lang = document.getElementById('langSelect').value;
+      const level = currentAnalysis.level_code;
+      const audio = document.getElementById('audioPlayer');
+      const statusNotice = document.getElementById('voiceStatusNotice');
+
+      statusNotice.textContent = "Streaming multilingual voice alert...";
+      audio.src = `/api/voice-alert?lang=${lang}&threat=${level}&t=${Date.now()}`;
+      
+      audio.onplay = () => {
+        statusNotice.textContent = "Playing voice alert...";
+      };
+      audio.onended = () => {
+        statusNotice.textContent = "Playback completed";
+      };
+      audio.onerror = () => {
+        // Fallback to client browser SpeechSynthesis
+        statusNotice.textContent = "Using browser speech synthesis fallback...";
+        if ('speechSynthesis' in window) {
+          const text = (SCRIPTS[lang] && SCRIPTS[lang][level]) || SCRIPTS['en'][level];
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = lang === 'te' ? 'te-IN' : lang === 'hi' ? 'hi-IN' : lang === 'ta' ? 'ta-IN' : lang === 'kn' ? 'kn-IN' : 'en-US';
+          window.speechSynthesis.speak(utter);
+        } else {
+          alert('Audio playback error: Speech service could not be loaded.');
+        }
+      };
+
+      audio.play().catch(e => {
+        console.warn('Audio play error, falling back:', e);
+        audio.onerror();
+      });
+    }
+
+    function stopVoiceAlert() {
+      const audio = document.getElementById('audioPlayer');
+      audio.pause();
+      audio.currentTime = 0;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      document.getElementById('voiceStatusNotice').textContent = "Audio stopped";
+    }
+  </script>
+</body>
+</html>

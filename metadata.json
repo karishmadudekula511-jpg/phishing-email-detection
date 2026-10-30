@@ -1,0 +1,6 @@
+{
+  "name": "PhishGuard AI – Email Threat Detection",
+  "description": "Intelligent email threat detection with Gmail scan, risk scoring, and multilingual voice alerts in Telugu, English, Hindi, Tamil, and Kannada.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
