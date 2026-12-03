@@ -61,70 +61,79 @@ function isIpAddress(hostname: string): boolean {
 export function extractUrlsFromEmail(plainText: string, htmlContent?: string): ExtractedUrl[] {
   const extractedMap = new Map<string, ExtractedUrl>();
 
+  const processAnchor = (href: string, displayText: string) => {
+    if (href.startsWith('http://') || href.startsWith('https://')) {
+      const domain = extractDomain(href);
+      const threatFlags: string[] = [];
+      let isMismatched = false;
+      let isIp = false;
+      let isShort = false;
+      let suspTld = false;
+      let excessiveSub = false;
+
+      // Check anchor text mismatch: e.g. text looks like a URL but href is different
+      if (displayText.startsWith('http://') || displayText.startsWith('https://') || displayText.includes('.com') || displayText.includes('.org')) {
+        const displayDomain = extractDomain(displayText);
+        if (displayDomain && domain && displayDomain !== domain && !domain.endsWith('.' + displayDomain)) {
+          isMismatched = true;
+          threatFlags.push(`Deceptive Link: Anchor text shows '${displayDomain}', but points to '${domain}'`);
+        }
+      }
+
+      if (isIpAddress(domain)) {
+        isIp = true;
+        threatFlags.push('Direct IP Address used as host (bypasses domain reputation)');
+      }
+
+      if (URL_SHORTENERS.has(domain)) {
+        isShort = true;
+        threatFlags.push('URL shortener obscures actual target destination');
+      }
+
+      const parts = domain.split('.');
+      const tld = parts[parts.length - 1];
+      if (SUSPICIOUS_TLDS.has(tld)) {
+        suspTld = true;
+        threatFlags.push(`Suspicious high-risk TLD: .${tld}`);
+      }
+
+      if (parts.length > 4) {
+        excessiveSub = true;
+        threatFlags.push('Excessive subdomains (common subdomain spoofing pattern)');
+      }
+
+      extractedMap.set(href, {
+        url: href,
+        displayText: displayText || href,
+        domain,
+        isMismatched,
+        isIpAddress: isIp,
+        isShortener: isShort,
+        suspiciousTld: suspTld,
+        hasExcessiveSubdomains: excessiveSub,
+        threatFlags,
+      });
+    }
+  };
+
   // 1. Parse HTML links if available (checks for text/href mismatch)
   if (htmlContent) {
     try {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlContent, 'text/html');
-      const anchors = doc.querySelectorAll('a[href]');
-
-      anchors.forEach((a) => {
-        const href = a.getAttribute('href') || '';
-        const displayText = (a.textContent || '').trim();
-
-        if (href.startsWith('http://') || href.startsWith('https://')) {
-          const domain = extractDomain(href);
-          const threatFlags: string[] = [];
-          let isMismatched = false;
-          let isIp = false;
-          let isShort = false;
-          let suspTld = false;
-          let excessiveSub = false;
-
-          // Check anchor text mismatch: e.g. text looks like a URL but href is different
-          if (displayText.startsWith('http://') || displayText.startsWith('https://') || displayText.includes('.com') || displayText.includes('.org')) {
-            const displayDomain = extractDomain(displayText);
-            if (displayDomain && domain && displayDomain !== domain && !domain.endsWith('.' + displayDomain)) {
-              isMismatched = true;
-              threatFlags.push(`Deceptive Link: Anchor text shows '${displayDomain}', but points to '${domain}'`);
-            }
-          }
-
-          if (isIpAddress(domain)) {
-            isIp = true;
-            threatFlags.push('Direct IP Address used as host (bypasses domain reputation)');
-          }
-
-          if (URL_SHORTENERS.has(domain)) {
-            isShort = true;
-            threatFlags.push('URL shortener obscures actual target destination');
-          }
-
-          const parts = domain.split('.');
-          const tld = parts[parts.length - 1];
-          if (SUSPICIOUS_TLDS.has(tld)) {
-            suspTld = true;
-            threatFlags.push(`Suspicious high-risk TLD: .${tld}`);
-          }
-
-          if (parts.length > 4) {
-            excessiveSub = true;
-            threatFlags.push('Excessive subdomains (common subdomain spoofing pattern)');
-          }
-
-          extractedMap.set(href, {
-            url: href,
-            displayText: displayText || href,
-            domain,
-            isMismatched,
-            isIpAddress: isIp,
-            isShortener: isShort,
-            suspiciousTld: suspTld,
-            hasExcessiveSubdomains: excessiveSub,
-            threatFlags,
-          });
+      if (typeof DOMParser !== 'undefined') {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlContent, 'text/html');
+        const anchors = doc.querySelectorAll('a[href]');
+        anchors.forEach((a) => {
+          processAnchor(a.getAttribute('href') || '', (a.textContent || '').trim());
+        });
+      } else {
+        const anchorRegex = /<a\s+[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+        let match;
+        while ((match = anchorRegex.exec(htmlContent)) !== null) {
+          const rawDisplay = (match[2] || '').replace(/<[^>]+>/g, '').trim();
+          processAnchor(match[1] || '', rawDisplay);
         }
-      });
+      }
     } catch (e) {
       console.warn('HTML parse warning:', e);
     }
@@ -187,11 +196,16 @@ export function analyzeEmailThreat(email: EmailScanData): ThreatAnalysisResult {
   // -------------------------------------------------------------
   let senderBrandImpersonation = false;
 
+  const userPart = fromEmail.includes('@') ? fromEmail.split('@')[0] : fromEmail;
   for (const brand of TARGET_BRANDS) {
-    const isBrandMentionedInFrom = brand.aliases.some((alias) => fromName.includes(alias) || fromEmail.includes(alias));
+    const isBrandMentionedInFrom = brand.aliases.some((alias) => fromName.includes(alias) || userPart.includes(alias));
     if (isBrandMentionedInFrom) {
-      // Check if the domain is genuine or spoofed
-      if (!fromDomain.endsWith(brand.domain)) {
+      const validDomains = [brand.domain];
+      if (brand.name === 'Google') {
+        validDomains.push('gmail.com', 'googlemail.com');
+      }
+      // Check if the domain is genuine or spoofed (free webmail is handled separately)
+      if (!validDomains.some((d) => fromDomain.endsWith(d)) && !FREE_MAIL_PROVIDERS.has(fromDomain)) {
         senderBrandImpersonation = true;
         indicators.push({
           id: `spoof-${brand.name}`,
@@ -218,7 +232,7 @@ export function analyzeEmailThreat(email: EmailScanData): ThreatAnalysisResult {
         title: 'Free Webmail Impersonating Corporate Desk',
         description: `Official corporate or banking services do not conduct security operations from free public mail providers like @${fromDomain}.`,
         severity: 'high',
-        scoreImpact: 25,
+        scoreImpact: 20,
         detectedValue: email.fromEmail,
       });
     }

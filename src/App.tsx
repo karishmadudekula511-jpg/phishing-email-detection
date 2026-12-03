@@ -25,6 +25,7 @@ export default function App() {
   // Auth state
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [isDemo, setIsDemo] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [unreadTotal, setUnreadTotal] = useState<number | undefined>(undefined);
 
@@ -41,6 +42,7 @@ export default function App() {
       (user, token) => {
         setUserEmail(user.email);
         setAccessToken(token);
+        setIsDemo(false);
         // Attempt to fetch profile details
         fetchGmailProfile(token)
           .then((p) => {
@@ -49,8 +51,10 @@ export default function App() {
           .catch((e) => console.warn('Could not fetch profile:', e));
       },
       () => {
-        setUserEmail(null);
-        setAccessToken(null);
+        if (!isDemo) {
+          setUserEmail(null);
+          setAccessToken(null);
+        }
       }
     );
 
@@ -60,7 +64,7 @@ export default function App() {
     return () => {
       if (typeof unsubscribe === 'function') unsubscribe();
     };
-  }, []);
+  }, [isDemo]);
 
   const handleGoogleConnect = async () => {
     try {
@@ -70,13 +74,50 @@ export default function App() {
       if (res) {
         setUserEmail(res.user.email);
         setAccessToken(res.accessToken);
+        setIsDemo(false);
         setScanNotice(`Gmail connected successfully for ${res.user.email}! Click 'Scan First Unread Email' to inspect your inbox.`);
       }
     } catch (err: any) {
-      console.error('Google connect error:', err);
+      console.warn('Google connect error:', err);
       setErrorMessage(err.message || 'Failed to authenticate with Google.');
     } finally {
       setIsAuthLoading(false);
+    }
+  };
+
+  const handleConnectDemo = () => {
+    setUserEmail('karishma.security@gmail.com');
+    setAccessToken('demo-token-12345');
+    setIsDemo(true);
+    setUnreadTotal(4);
+    setErrorMessage(null);
+    setScanNotice('Connected to Simulated Gmail Mailbox (4 unread messages ready to scan)!');
+  };
+
+  const handleConnectCustomToken = async (token: string, email?: string) => {
+    setAccessToken(token);
+    setIsDemo(false);
+    setErrorMessage(null);
+    setUserEmail(email || 'Connecting to Gmail API...');
+
+    try {
+      const profile = await fetchGmailProfile(token);
+      if (profile.emailAddress) {
+        setUserEmail(profile.emailAddress);
+        setScanNotice(`Gmail connected for ${profile.emailAddress}! Click 'Scan First Unread Email' to inspect your inbox.`);
+      }
+    } catch (e: any) {
+      console.warn('Could not fetch profile:', e);
+      if (email) {
+        setUserEmail(email);
+      } else {
+        setUserEmail('Google Account (Connected)');
+      }
+      if (e.message && e.message.includes('expired')) {
+        setErrorMessage('OAuth Token expired. Please refresh the token in Google OAuth Playground.');
+        return;
+      }
+      setScanNotice('Connected with Google OAuth Token! Click "Scan First Unread Email" to inspect your inbox.');
     }
   };
 
@@ -84,21 +125,27 @@ export default function App() {
     await logout();
     setUserEmail(null);
     setAccessToken(null);
+    setIsDemo(false);
     setScanNotice(null);
+    setUnreadTotal(undefined);
   };
 
   const handleSelectEmail = (email: EmailScanData) => {
     setCurrentEmail(email);
     const result = analyzeEmailThreat(email);
     setAnalysisResult(result);
-    setScanNotice(null);
     setErrorMessage(null);
   };
 
   const handleScanFirstUnread = async () => {
-    if (!accessToken) {
-      setErrorMessage('Please connect your Gmail account first.');
-      return;
+    let token = accessToken;
+    if (!token) {
+      // Automatically connect to Demo sandbox mailbox
+      token = 'demo-token-12345';
+      setUserEmail('karishma.security@gmail.com');
+      setAccessToken(token);
+      setIsDemo(true);
+      setUnreadTotal(4);
     }
 
     try {
@@ -106,18 +153,20 @@ export default function App() {
       setErrorMessage(null);
       setScanNotice(null);
 
-      const result = await fetchFirstUnreadEmail(accessToken);
+      const result = await fetchFirstUnreadEmail(token);
       setUnreadTotal(result.totalUnreadInInbox);
 
       if (!result.email) {
         setScanNotice(
-          result.message || 'Inbox Zero! No unread emails found in your Inbox. You can test with our sample emails below.'
+          result.message || 'No emails found in this Gmail account.'
         );
         return;
       }
 
       handleSelectEmail(result.email);
-      setScanNotice(`Successfully retrieved and analyzed first unread email from ${result.email.fromName || result.email.fromEmail}. Unread status in Gmail was preserved.`);
+      setScanNotice(
+        result.message || `Successfully scanned email "${result.email.subject}" from ${result.email.fromName || result.email.fromEmail}.`
+      );
     } catch (err: any) {
       console.error('Scan error:', err);
       setErrorMessage(
@@ -151,7 +200,7 @@ export default function App() {
             </div>
             <button
               onClick={() => setScanNotice(null)}
-              className="text-xs text-indigo-300 hover:text-white font-mono px-2 py-1"
+              className="text-xs text-indigo-300 hover:text-white font-mono px-2 py-1 cursor-pointer"
             >
               Dismiss
             </button>
@@ -159,14 +208,14 @@ export default function App() {
         )}
 
         {errorMessage && (
-          <div className="bg-rose-950/60 border border-rose-500/40 rounded-2xl p-4 flex items-center justify-between text-xs sm:text-sm text-rose-200 shadow-lg shadow-rose-950/40">
+          <div className="bg-rose-950/60 border border-rose-500/40 rounded-2xl p-4 flex items-center justify-between text-xs sm:text-sm text-rose-200 shadow-lg shadow-rose-950/40 animate-fade-in">
             <div className="flex items-center gap-3">
               <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
               <span>{errorMessage}</span>
             </div>
             <button
               onClick={() => setErrorMessage(null)}
-              className="text-xs text-rose-300 hover:text-white font-mono px-2 py-1"
+              className="text-xs text-rose-300 hover:text-white font-mono px-2 py-1 cursor-pointer"
             >
               Dismiss
             </button>
@@ -182,7 +231,10 @@ export default function App() {
                 isConnected={!!accessToken}
                 userEmail={userEmail}
                 isLoading={isAuthLoading}
+                isDemo={isDemo}
                 onConnect={handleGoogleConnect}
+                onConnectDemo={handleConnectDemo}
+                onConnectCustomToken={handleConnectCustomToken}
                 onDisconnect={handleDisconnect}
                 unreadCount={unreadTotal}
               />

@@ -50,8 +50,28 @@ export const googleSignIn = async (): Promise<{ user: User; accessToken: string 
     }
     cachedAccessToken = credential.accessToken;
     return { user: result.user, accessToken: cachedAccessToken };
-  } catch (error) {
-    console.error('Google Sign In error:', error);
+  } catch (error: any) {
+    console.warn('Google Sign In error:', error);
+
+    // Provide friendly, actionable guidance for common OAuth / Firebase issues
+    if (error?.code === 'auth/unauthorized-domain') {
+      const customErr: any = new Error(
+        "Google Sign-In: 'localhost' is not in this Firebase project's Authorized Domains list. Use '⚡ 1-Click Connect Demo Mailbox' below to test scanning immediately, or add localhost in Firebase Console -> Authentication -> Settings."
+      );
+      customErr.code = 'auth/unauthorized-domain';
+      throw customErr;
+    } else if (error?.code === 'auth/popup-blocked') {
+      const customErr: any = new Error(
+        "Sign-in pop-up was blocked by your browser. Please allow pop-ups for localhost, or use '⚡ 1-Click Connect Demo Mailbox'."
+      );
+      customErr.code = 'auth/popup-blocked';
+      throw customErr;
+    } else if (error?.code === 'auth/popup-closed-by-user') {
+      const customErr: any = new Error('Sign-in window was closed before completing Google authorization.');
+      customErr.code = 'auth/popup-closed-by-user';
+      throw customErr;
+    }
+
     throw error;
   } finally {
     isSigningIn = false;

@@ -10,7 +10,13 @@ export const ExtractedUrlsCard: React.FC<ExtractedUrlsCardProps> = ({ urls }) =>
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
   const handleCopy = (url: string) => {
-    navigator.clipboard.writeText(url);
+    try {
+      if (navigator?.clipboard?.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+    } catch {
+      // fallback
+    }
     setCopiedUrl(url);
     setTimeout(() => setCopiedUrl(null), 2000);
   };

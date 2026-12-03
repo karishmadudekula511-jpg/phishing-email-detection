@@ -150,9 +150,13 @@ class EmailThreatDetector:
 
         # 1. SENDER ANALYSIS
         sender_impersonation = False
+        user_part = from_email.split('@')[0] if '@' in from_email else from_email
         for brand in TARGET_BRANDS:
-            if any(alias in from_name.lower() or alias in from_email for alias in brand['aliases']):
-                if not from_domain.endswith(brand['domain']):
+            if any(alias in from_name.lower() or alias in user_part for alias in brand['aliases']):
+                valid_domains = [brand['domain']]
+                if brand['name'] == 'Google':
+                    valid_domains.extend(['gmail.com', 'googlemail.com'])
+                if not any(from_domain.endswith(vd) for vd in valid_domains) and from_domain not in FREE_WEBMAIL_PROVIDERS:
                     sender_impersonation = True
                     indicators.append({
                         'category': 'sender',

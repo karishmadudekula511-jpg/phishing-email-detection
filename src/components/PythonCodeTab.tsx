@@ -337,7 +337,13 @@ python-dotenv>=1.0.1`
   const currentFile = files[selectedFileIndex];
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(currentFile.code);
+    try {
+      if (navigator?.clipboard?.writeText) {
+        navigator.clipboard.writeText(currentFile.code).catch(() => {});
+      }
+    } catch {
+      // fallback
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

@@ -11,7 +11,13 @@ export const EmailViewerCard: React.FC<EmailViewerCardProps> = ({ email }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopyText = () => {
-    navigator.clipboard.writeText(email.plainText);
+    try {
+      if (navigator?.clipboard?.writeText) {
+        navigator.clipboard.writeText(email.plainText).catch(() => {});
+      }
+    } catch {
+      // fallback
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
